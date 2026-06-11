@@ -1,3 +1,14 @@
+---
+title: AstraLearn AI Study Dashboard
+emoji: 🎓
+colorFrom: blue
+colorTo: indigo
+sdk: gradio
+sdk_version: 5.9.1
+app_file: app.py
+pinned: false
+---
+
 # AstraLearn AI Study Dashboard
 
 An AI-powered academic companion that helps students learn faster with topic explanations, study notes, quizzes, exam prep, PDF Q&A, study planning, and progress tracking.

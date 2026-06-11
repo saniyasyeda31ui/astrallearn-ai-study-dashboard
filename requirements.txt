@@ -1,5 +1,4 @@
 gradio
 huggingface_hub
-python-dotenv
 fpdf2
 pypdf

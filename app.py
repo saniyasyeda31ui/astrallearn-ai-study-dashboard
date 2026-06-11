@@ -5,14 +5,12 @@ import datetime
 from pathlib import Path
 import gradio as gr
 from huggingface_hub import InferenceClient
-from dotenv import load_dotenv
 from pypdf import PdfReader
 from fpdf import FPDF
 
 # =====================================
 # Load Environment Variables & Paths
 # =====================================
-load_dotenv()
 
 DATA_DIR = Path("data")
 DOWNLOADS_DIR = DATA_DIR / "downloads"
@@ -25,7 +23,7 @@ HISTORY_FILE = DATA_DIR / "history.json"
 # =====================================
 # Hugging Face Setup & Model Constants
 # =====================================
-DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct:novita"
+DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 FALLBACK_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 
 def get_hf_token():
@@ -702,7 +700,7 @@ theme_obj = gr.themes.Soft(
     secondary_hue="indigo"
 )
 
-with gr.Blocks() as demo:
+with gr.Blocks(theme=theme_obj, css=custom_css) as demo:
 
     with gr.Column(elem_classes="glass-panel"):
         
@@ -1069,4 +1067,4 @@ with gr.Blocks() as demo:
 # Launch App
 # =====================================
 if __name__ == "__main__":
-    demo.launch(theme=theme_obj, css=custom_css)
+    demo.launch()
