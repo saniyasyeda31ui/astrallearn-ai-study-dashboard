@@ -4,7 +4,8 @@ emoji: 🎓
 colorFrom: blue
 colorTo: indigo
 sdk: gradio
-sdk_version: 5.9.1
+sdk_version: "5.0.0"
+python_version: "3.11"
 app_file: app.py
 pinned: false
 ---
@@ -13,7 +14,7 @@ pinned: false
 
 An AI-powered academic companion that helps students learn faster with topic explanations, study notes, quizzes, exam prep, PDF Q&A, study planning, and progress tracking.
 
-**Developed by SANU** | **Powered by Llama 3.1 & Hugging Face**
+**Developed by SYED SANIYA** | **Powered by Llama 3.1 & Hugging Face**
 
 ---
 
@@ -85,16 +86,19 @@ Open the URL shown in the terminal (typically `http://127.0.0.1:7860`).
    - **SDK:** Gradio
    - **Hardware:** CPU Basic (free tier works)
 
-2. Upload these files to the Space:
+2. Clone the Space repository locally or upload these files directly:
    - `app.py`
    - `requirements.txt`
    - `README.md`
+   - `.gitignore` (keeps your local `data/` private)
 
 3. Add your API token as a **Space Secret**:
    - Go to Space **Settings → Repository secrets**
    - Add: `HF_TOKEN` = your Hugging Face token
 
-4. The Space will build automatically. Your live URL will look like:
+4. **Private Storage Note**: Local study logs and stats stored in the `data/` folder are automatically git-ignored via `.gitignore` to prevent committing private information. When deployed, the app will automatically create a fresh empty history.
+   
+5. The Space will build automatically. Your live URL will look like:
 
    ```
    https://yourusername-astralelearn-ai.hf.space
@@ -155,4 +159,4 @@ Record a 2–3 minute demo showing:
 
 ## License
 
-Built as an academic / internship project by **SANU**.
+Built as an academic / internship project by **SYED SANIYA**.

@@ -3,6 +3,12 @@ import re
 import json
 import datetime
 from pathlib import Path
+from dotenv import load_dotenv
+import traceback
+
+# Load environment variables from a local .env file if present
+load_dotenv()
+
 import gradio as gr
 from huggingface_hub import InferenceClient
 from pypdf import PdfReader
@@ -11,6 +17,8 @@ from fpdf import FPDF
 # =====================================
 # Load Environment Variables & Paths
 # =====================================
+
+HF_TOKEN = os.getenv("HF_TOKEN")
 
 DATA_DIR = Path("data")
 DOWNLOADS_DIR = DATA_DIR / "downloads"
@@ -26,9 +34,28 @@ HISTORY_FILE = DATA_DIR / "history.json"
 DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 FALLBACK_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 
+# =====================================
+# Startup Diagnostics
+# =====================================
+print("=" * 40)
+print("AstraLearn AI Startup Diagnostics")
+print("=" * 40)
+token_loaded = "YES" if HF_TOKEN and HF_TOKEN != "hf_your_token_here" else "NO"
+print(f"HF_TOKEN loaded: {token_loaded}")
+print(f"Model name: {DEFAULT_MODEL}")
+client_init = "NO"
+if HF_TOKEN and HF_TOKEN != "hf_your_token_here":
+    try:
+        test_client = InferenceClient(api_key=HF_TOKEN)
+        client_init = "YES"
+    except Exception as e:
+        client_init = f"NO (Error: {e})"
+print(f"Inference client initialized successfully: {client_init}")
+print("=" * 40)
+
 def get_hf_token():
     """Load the HF token from environment or return empty string."""
-    return os.getenv("HF_TOKEN", "")
+    return HF_TOKEN or ""
 
 # =====================================
 # Helper Database Logs functions
@@ -280,12 +307,15 @@ def search_chunks(query, chunks, top_k=3):
 def get_inference_client(token_override):
     token = token_override.strip() if token_override else get_hf_token()
     if not token or token == "hf_your_token_here":
-        return None, "⚠️ Hugging Face API key is missing. Please set HF_TOKEN in the settings panel or in `.env` file."
+        return None, "⚠️ Hugging Face API key is missing. Please check your HF_TOKEN configuration."
     
     try:
-        client = InferenceClient(api_key=token)
+        # Route requests through the modern stable router endpoint to bypass api-inference DNS failures
+        client = InferenceClient(base_url="https://router.huggingface.co/v1", api_key=token)
         return client, ""
     except Exception as e:
+        print("❌ Failed to initialize HF Inference Client:")
+        traceback.print_exc()
         return None, f"❌ Failed to initialize HF Inference Client: {str(e)}"
 
 def generate_ai_completion(prompt, system_prompt, token_override):
@@ -293,8 +323,11 @@ def generate_ai_completion(prompt, system_prompt, token_override):
     if err_msg:
         return err_msg
         
+    print(f"--- Inference request started ---")
+    print(f"Model: {DEFAULT_MODEL}")
+    
     try:
-        # We try to use meta-llama/Llama-3.1-8B-Instruct:novita first
+        # Primary Model Try
         try:
             completion = client.chat.completions.create(
                 model=DEFAULT_MODEL,
@@ -307,8 +340,10 @@ def generate_ai_completion(prompt, system_prompt, token_override):
             )
             return completion.choices[0].message.content
         except Exception as api_err:
-            # Fallback to standard meta-llama model if novita provider is down or unavailable
             print(f"Primary model failure: {api_err}. Trying fallback model...")
+            traceback.print_exc()
+            
+            # Fallback Model Try
             completion = client.chat.completions.create(
                 model=FALLBACK_MODEL,
                 messages=[
@@ -321,7 +356,22 @@ def generate_ai_completion(prompt, system_prompt, token_override):
             return completion.choices[0].message.content
             
     except Exception as e:
+        print("❌ Inference request failed completely:")
+        traceback.print_exc()
         return f"❌ AI Inference Error: {str(e)}\n\n(Tip: Check if your HF_TOKEN has correct permissions and network limits)"
+
+def test_inference_connection():
+    """Simple test function that sends 'Hello' and returns model response for debugging."""
+    try:
+        # We test with a model supported on the router
+        print("Testing inference connection with Qwen/Qwen2.5-72B-Instruct...")
+        response = generate_ai_completion("Hello", "You are a helpful assistant.", "")
+        print(f"Test connection response: {response}")
+        return response
+    except Exception as e:
+        print(f"Test connection failed: {e}")
+        traceback.print_exc()
+        return str(e)
 
 # =====================================
 # Feature Operations
@@ -713,18 +763,8 @@ with gr.Blocks(theme=theme_obj, css=custom_css) as demo:
                 """
             )
             
-        # Optional HF token input settings block
-        with gr.Accordion("⚙️ API Credentials & Settings", open=False):
-            gr.Markdown(
-                "By default, AstraLearn reads `HF_TOKEN` from your local `.env` file. "
-                "If it's not setup yet, you can input your Hugging Face Inference API token directly below."
-            )
-            token_input = gr.Textbox(
-                label="Hugging Face API Token (Override)",
-                placeholder="hf_...",
-                type="password",
-                value=get_hf_token()
-            )
+        # HF token state (uses server-side secret only)
+        token_input = gr.State("")
 
         with gr.Tabs(elem_id="dashboard-tabs"):
             
@@ -789,7 +829,8 @@ with gr.Blocks(theme=theme_obj, css=custom_css) as demo:
                     with gr.Column(scale=2):
                         qa_chatbot = gr.Chatbot(
                             label="Document Chatbot Assistant",
-                            value=[]
+                            value=[],
+                            type="messages"
                         )
                         with gr.Row():
                             qa_input = gr.Textbox(
@@ -903,7 +944,7 @@ with gr.Blocks(theme=theme_obj, css=custom_css) as demo:
         gr.HTML(
             """
             <div class="app-footer">
-                <p>Developed by <strong>SANU</strong></p>
+                <p>Developed by <strong>SYED SANIYA</strong></p>
                 <p>Powered by Llama 3.1 &amp; Hugging Face</p>
             </div>
             """
@@ -1067,4 +1108,5 @@ with gr.Blocks(theme=theme_obj, css=custom_css) as demo:
 # Launch App
 # =====================================
 if __name__ == "__main__":
+    test_inference_connection()
     demo.launch()
