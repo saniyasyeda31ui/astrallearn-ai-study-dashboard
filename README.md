@@ -141,21 +141,6 @@ AstraLearn AI/
     └── downloads/      # Generated PDF files
 ```
 
----
-
-## Demo Checklist (for submission)
-
-Record a 2–3 minute demo showing:
-
-- [ ] Explain a topic (e.g., Binary Trees)
-- [ ] Generate a practice quiz
-- [ ] Upload a PDF and ask a question
-- [ ] Create a study plan
-- [ ] View the progress tracker
-- [ ] Generate daily motivation
-- [ ] Download a PDF from the Download Center
-
----
 
 ## License
 
